@@ -3,6 +3,7 @@
 #include <Arduino.h>
 #include <Preferences.h>
 #include <WiFi.h>
+#include <esp_mac.h>
 #include <esp_random.h>
 
 inline String randomToken() {
@@ -61,9 +62,14 @@ class NetworkSetup {
       }
     }
     if (ssid_.isEmpty()) {
-      String mac = WiFi.softAPmacAddress();
-      mac.replace(":", "");
-      ssid_ = "IR-Remote-" + mac.substring(mac.length() - 6);
+      uint8_t mac[6];
+      if (esp_read_mac(mac, ESP_MAC_WIFI_SOFTAP) == ESP_OK) {
+        char suffix[7];
+        snprintf(suffix, sizeof(suffix), "%02X%02X%02X", mac[3], mac[4], mac[5]);
+        ssid_ = "IR-Remote-" + String(suffix);
+      } else {
+        ssid_ = "IR-Remote-" + key_.substring(10);
+      }
     }
 
     hotspot_ = WiFi.softAPConfig(hotspotIp, hotspotIp, IPAddress(255, 255, 255, 0)) &&

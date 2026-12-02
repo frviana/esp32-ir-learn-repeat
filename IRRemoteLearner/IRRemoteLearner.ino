@@ -1,5 +1,16 @@
 #define RAW_BUFFER_LENGTH 484
-#define EXCLUDE_UNIVERSAL_PROTOCOLS  // Keep protocol details distinct from raw fallback.
+// Select decoders explicitly. DECODE_ONKYO alone would interpret all NEC frames as Onkyo.
+#define DECODE_NEC
+#define DECODE_SAMSUNG
+#define DECODE_SONY
+#define DECODE_JVC
+#define DECODE_KASEIKYO
+#define DECODE_RC5
+#define DECODE_RC6
+#define DECODE_LG
+#define DECODE_DENON
+#define DECODE_FAST
+#define ENABLE_COMPLETE_REPEAT_CHECK
 #define NO_LED_FEEDBACK_CODE
 
 #include <IRremote.hpp>
