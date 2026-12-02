@@ -15,6 +15,7 @@ inline String randomToken() {
 
 class NetworkSetup {
  public:
+  static constexpr char defaultSetupPassword[] = "IRRem0teLearn";
   static constexpr uint8_t setupButton = 0;  // BOOT button on a running ESP32.
   const IPAddress hotspotIp{192, 168, 4, 1};
 
@@ -52,15 +53,6 @@ class NetworkSetup {
       return false;
     }
 
-    if (key_.isEmpty() && storageReady_) {
-      key_ = storage_.getString("setup-key", "");
-    }
-    if (key_.length() != 16) {
-      key_ = randomToken();
-      if (storageReady_) {
-        storage_.putString("setup-key", key_);
-      }
-    }
     if (ssid_.isEmpty()) {
       uint8_t mac[6];
       if (esp_read_mac(mac, ESP_MAC_WIFI_SOFTAP) == ESP_OK) {
@@ -68,12 +60,12 @@ class NetworkSetup {
         snprintf(suffix, sizeof(suffix), "%02X%02X%02X", mac[3], mac[4], mac[5]);
         ssid_ = "IR-Remote-" + String(suffix);
       } else {
-        ssid_ = "IR-Remote-" + key_.substring(10);
+        ssid_ = "IR-Remote-" + randomToken().substring(10);
       }
     }
 
     hotspot_ = WiFi.softAPConfig(hotspotIp, hotspotIp, IPAddress(255, 255, 255, 0)) &&
-               WiFi.softAP(ssid_.c_str(), key_.c_str());
+               WiFi.softAP(ssid_.c_str(), defaultSetupPassword);
     if (hotspot_) {
       Serial.printf("Setup hotspot: %s at http://%s/\n",
                     ssid_.c_str(), hotspotIp.toString().c_str());
@@ -180,7 +172,6 @@ class NetworkSetup {
   bool hotspot() const { return hotspot_; }
   bool joining() const { return joining_; }
   const String& ssid() const { return ssid_; }
-  const String& setupKey() const { return key_; }
   const char* status() const { return status_; }
 
  private:
@@ -204,7 +195,6 @@ class NetworkSetup {
   Preferences storage_;
   Credentials saved_{};
   Credentials target_{};
-  String key_;
   String ssid_;
   const char* status_ = "Ready for Wi-Fi setup.";
   uint32_t joinStartedAt_ = 0;

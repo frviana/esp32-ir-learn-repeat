@@ -69,8 +69,8 @@ arduino-cli compile --fqbn esp32:esp32:esp32 --upload --port /dev/ttyUSB0 IRRemo
 
 ## Set up Wi-Fi
 
-1. Open Serial Monitor at **115200 baud** with **New Line** selected. Send `setup-key` to print the device's setup network name and password over USB.
-2. On a phone or computer, join that network and open **http://192.168.4.1/**. If your phone asks whether to stay on a network without internet, choose to stay connected.
+1. On a phone or computer, join the **IR-Remote-XXXXXX** hotspot with the default password **`IRRem0teLearn`** (the character after `IRRem` is a zero). The last six characters of the network name identify your ESP32.
+2. Open **http://192.168.4.1/**. If your phone asks whether to stay on a network without internet, choose to stay connected. If your device remembers an older hotspot password, forget the network and rejoin.
 3. Enter your 2.4 GHz Wi-Fi name and password. Wait for the assigned LAN IP to appear on the setup page. If the connection fails, correct the details and retry.
 4. Rejoin your regular Wi-Fi and open the displayed address to use the remote page. The setup hotspot closes five minutes after successful provisioning. On later boots the ESP32 reconnects with the saved settings. Send `status` over USB to see its current address.
 5. To change networks, hold **BOOT** for three seconds while the ESP32 is running. This reopens the setup hotspot and preserves your saved commands. The hotspot also opens if the saved network is unavailable.

@@ -357,7 +357,7 @@ void pollSerial() {
       if (input == "setup-key") {
         if (network.hotspot()) {
           Serial.printf("Setup network: %s\nSetup key: %s\n",
-                        network.ssid().c_str(), network.setupKey().c_str());
+                        network.ssid().c_str(), NetworkSetup::defaultSetupPassword);
         } else {
           Serial.println("Setup hotspot is off. Hold BOOT for three seconds while running.");
         }
