@@ -2,7 +2,7 @@
 
 An ESP32-based universal remote that learns commands from a physical infrared remote and replays them from a web page hosted on the ESP32. Give each captured command a name, then choose the word or symbol shown on its button.
 
-**Status:** Project setup and proposed wiring. Firmware, the web interface, and hardware validation are tracked in the [public GitHub Project](https://github.com/users/frviana/projects/11) and [repository issues](https://github.com/frviana/esp32-ir-learn-repeat/issues).
+The firmware and on-device web interface are in [IRRemoteLearner](IRRemoteLearner). The module wiring below still needs bench verification. Follow progress in the [GitHub Project](https://github.com/users/frviana/projects/11) and [repository issues](https://github.com/frviana/esp32-ir-learn-repeat/issues).
 
 ## Components
 
@@ -46,13 +46,41 @@ Use GPIO25 as the modulation output. Check your module's schematic or trace the 
 
 The logic buffer is for a confirmed logic input. The transistor circuit switches LED current and includes a series resistor for initial close-range testing. Confirm the emitter is idle at boot and aim it at the appliance for the first replay test. [SN74AHCT1G125 datasheet](https://www.ti.com/product/SN74AHCT1G125)
 
-## Planned setup and use
+## Build and flash
 
-1. Flash the firmware from the Arduino IDE using Espressif's Arduino-ESP32 board package. The firmware issue tracks the board selection and library versions.
-2. On first boot, join the ESP32's password-protected setup hotspot with a phone or computer. Open **http://192.168.4.1/**.
-3. Enter the SSID and password for a 2.4 GHz Wi-Fi network. The setup page shows connection progress and displays the ESP32's assigned Wi-Fi IP address once DHCP succeeds.
-4. Rejoin that Wi-Fi network on your phone or computer and open the displayed address to use the remote page. The setup hotspot remains reachable during the connection attempt, including if setup fails.
-5. Select **Learn**, aim the original remote at the HX-M121, and press a key. The page shows the decoded protocol and command details when available, or a raw pulse summary for an undecoded capture.
-6. Name the command and set the button label to a word such as **Volume Up** or a symbol such as **⏻**. Save it and tap the new button to replay the signal through the HX-53. Saved commands and labels survive a restart.
+In Arduino IDE, add Espressif's board package index to **Additional Boards Manager URLs**.
 
-The 38 kHz receiver reports pulse timings with the carrier removed. Raw replay uses a nominal 38 kHz carrier. Compatibility depends on the remote's carrier and protocol, so verify replay against the matching appliance. [Arduino-IRremote library](https://github.com/Arduino-IRremote/Arduino-IRremote) · [Espressif Arduino Wi-Fi API](https://docs.espressif.com/projects/arduino-esp32/en/latest/api/wifi.html)
+```text
+https://espressif.github.io/arduino-esp32/package_esp32_index.json
+```
+
+Install **esp32 by Espressif Systems 3.3.13** in Boards Manager and **IRremote 4.7.1** in Library Manager. Open `IRRemoteLearner/IRRemoteLearner.ino`, select **ESP32 Dev Module** and a **4 MB** flash size, choose the USB serial port, and upload. This project uses the default partition scheme. Leave whole-flash erase disabled to preserve saved Wi-Fi settings and commands when updating.
+
+The same build works with Arduino CLI (replace `/dev/ttyUSB0` with your board's port).
+
+```sh
+arduino-cli core update-index --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+arduino-cli core install esp32:esp32@3.3.13 --additional-urls https://espressif.github.io/arduino-esp32/package_esp32_index.json
+arduino-cli lib install IRremote@4.7.1
+arduino-cli compile --fqbn esp32:esp32:esp32 --upload --port /dev/ttyUSB0 IRRemoteLearner
+```
+
+[Arduino-ESP32 installation](https://docs.espressif.com/projects/arduino-esp32/en/latest/installing.html) · [Arduino-IRremote](https://github.com/Arduino-IRremote/Arduino-IRremote)
+
+## Set up Wi-Fi
+
+1. On a phone or computer, join the **IR-Remote-XXXXXX** hotspot with the default password **`IRRem0teLearn`** (the character after `IRRem` is a zero). The last six characters of the network name identify your ESP32.
+2. Open **http://192.168.4.1/**. If your phone asks whether to stay on a network without internet, choose to stay connected. If your device remembers an older hotspot password, forget the network and rejoin.
+3. Enter your 2.4 GHz Wi-Fi name and password. Wait for the assigned LAN IP to appear on the setup page. If the connection fails, correct the details and retry.
+4. Rejoin your regular Wi-Fi and open the displayed address to use the remote page. The setup hotspot closes five minutes after successful provisioning. On later boots the ESP32 reconnects with the saved settings. Send `status` over USB to see its current address.
+5. To change networks, hold **BOOT** for three seconds while the ESP32 is running. This reopens the setup hotspot and preserves your saved commands. The hotspot also opens if the saved network is unavailable.
+
+Use the remote on a trusted local network. Anyone who can reach the ESP32 web page on that network can use its controls. [Arduino-ESP32 Wi-Fi API](https://docs.espressif.com/projects/arduino-esp32/en/latest/api/wifi.html)
+
+## Learn and replay
+
+1. Click **Learn**, aim your original remote at the HX-M121, and press one key. The page shows protocol, address and command for recognized signals or a timing summary for other captures.
+2. Give the command a name and choose a separate button label, such as **Volume Up** or **⏻**. Click **Save command**. The ESP32 stores up to 12 commands in flash. Names and labels can use up to 48 UTF-8 bytes each.
+3. Point the HX-53 at the appliance and tap the saved button. The page confirms the ESP32 sent the signal. Check the appliance to confirm it responded.
+
+The 38 kHz receiver reports pulse timings with the carrier removed. Raw replay uses a nominal 38 kHz carrier and accepts up to 480 timings per capture. Compatibility depends on the remote's carrier, protocol and frame length.
